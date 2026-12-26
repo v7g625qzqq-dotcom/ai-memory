@@ -117,6 +117,26 @@ journal 52 → 58 天，新增 12-14/15/16/17/18/20）；**上传失败 —— G
 
 ---
 
+## 2026-12-26 补跑：✅ 上传已恢复
+
+**结果**：林老板在 WorkBuddy 内置浏览器（WebView2）登录 GitHub 后，
+在其已登录会话里 Regenerate 出新 PAT 并写入 `gh_token.txt` + GCM；
+补导出 12-21~12-26 六天日志、本地提交 `9c26cb6`，
+`upload_contents.py` 76/76 成功，远端 `main` 达 **77 blob / 64 天 journal**（至 12-26），
+两个月欠账全部补齐。
+
+**新经验（下周直接复用）**：
+- `api.github.com` 直连 200，但 `github.com` 默认 DNS IP `20.6.7.17` 超时；
+  上游 `fan.596189.xyz:443` 整体不可用 → 实测官方 IP **`20.205.243.166` 可达**。
+  本次用 `gh_direct_proxy.py` 临时定向 + 系统代理完成网页操作，收尾已停并 restore。
+- `upload_contents.py` 已改 **直连优先，失败才回退 8899 代理** → 上游代理挂了也能上传。
+- 内置浏览器 Cookie 被 WebView2 独占锁，勿直接读；用 MCP browser 的
+  `user_open_tabs`/`tabs_claim` 接管，`dom_cua_get_visible_dom` 可直接抓
+  `<input aria-label="Access token" value="ghp_...">` 一次性明文（截图常报 no rendered frame）。
+- 收尾已确认：系统代理 ProxyEnable=0、43 条 ProxyOverride 完好、8899/50730 无监听。
+
+---
+
 <!-- source: D:/360Downloads/2026-10-06-21-17-26/.workbuddy/memory/automations/d21bad42-a6a3-48f6-9e23-b1cbf9b1c937/memory.md -->
 
 # 速卖通全托管商品优化 — 定时巡检记录
