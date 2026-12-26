@@ -180,6 +180,68 @@ def merge_autos(autos, out):
     return len(blocks), len(content)
 
 
+def copy_profile(profile_dir, out):
+    """复制云端生成的最新用户画像到 memory/profile.md。
+
+    目录里可能同时存在多个 uid 的画像文件（包括别账号遗留的空壳 / 测试文件），
+    因此不能按修改时间取最新——空壳文件往往刚被写过。
+    改为取「memoryBlock 非空且体积最大」的那份，即内容最实质的那版。
+    """
+    if not profile_dir or not os.path.isdir(profile_dir):
+        return None
+    best = None  # (block_len, mtime, path)
+    for fn in os.listdir(profile_dir):
+        if not fn.endswith("_memory.md") or fn.endswith(".bak"):
+            continue
+        fp = os.path.join(profile_dir, fn)
+        if not os.path.isfile(fp):
+            continue
+        try:
+            with open(fp, "r", encoding="utf-8") as f:
+                data = f.read()
+        except OSError:
+            continue
+        # 取出 memoryBlock 的正文长度，空壳（Version 0 / 空 block）直接跳过
+        block_len = 0
+        m = re.search(r'"memoryBlock"\s*:\s*"(.*?)"\s*,\s*\n', data, re.S)
+        if m:
+            block_len = len(m.group(1))
+        elif "## Memory Block" in data:
+            block_len = len(data.split("## Memory Block", 1)[1].split("---", 1)[0])
+        if block_len == 0:
+            continue
+        cand = (block_len, os.path.getmtime(fp), fp)
+        if best is None or cand > best:
+            best = cand
+    if not best:
+        return None
+    src = best[2]
+    with open(src, "r", encoding="utf-8") as f:
+        data = f.read()
+    dst_dir = os.path.join(out, "memory")
+    os.makedirs(dst_dir, exist_ok=True)
+    with open(os.path.join(dst_dir, "profile.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(data)
+    return src
+
+
+def copy_user_memory(user_memory_path, out):
+    """复制用户级长期记忆 MEMORY.md 到 memory/user-level.md。
+
+    该文件与身份三件套同目录，但不在 --copy-identity 的处理范围内
+    （身份目录只含 SOUL/IDENTITY/USER.md），需单独指定。
+    """
+    if not user_memory_path or not os.path.isfile(user_memory_path):
+        return None
+    with open(user_memory_path, "r", encoding="utf-8") as f:
+        data = f.read()
+    dst_dir = os.path.join(out, "memory")
+    os.makedirs(dst_dir, exist_ok=True)
+    with open(os.path.join(dst_dir, "user-level.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write(data)
+    return user_memory_path
+
+
 def main():
     ap = argparse.ArgumentParser(description="合并 WorkBuddy 记忆文件为结构化导出包")
     ap.add_argument("--out", required=True, help="导出目录")
@@ -187,6 +249,10 @@ def main():
     ap.add_argument("--exclude", action="append", default=[], help="排除的目录前缀（可多次指定）")
     ap.add_argument("--copy-identity", action="append", default=[],
                     help="复制身份文件（SOUL/IDENTITY/USER.md）所在目录")
+    ap.add_argument("--copy-profile", default="",
+                    help="复制云端用户画像的目录（内含 <uid>_memory.md）")
+    ap.add_argument("--copy-user-memory", default="",
+                    help="复制用户级长期记忆 MEMORY.md 的完整路径")
     args = ap.parse_args()
 
     out = os.path.abspath(args.out)
@@ -223,6 +289,14 @@ def main():
                 with open(os.path.join(dst_dir, fn), "w", encoding="utf-8", newline="\n") as f:
                     f.write(data)
                 print("  identity/{}  <- {}".format(fn, src))
+
+    psrc = copy_profile(args.copy_profile, out)
+    if psrc:
+        print("  memory/profile.md  <- {}".format(psrc))
+
+    umsrc = copy_user_memory(args.copy_user_memory, out)
+    if umsrc:
+        print("  memory/user-level.md  <- {}".format(umsrc))
 
     total = 0
     for dirpath, _, filenames in os.walk(out):
