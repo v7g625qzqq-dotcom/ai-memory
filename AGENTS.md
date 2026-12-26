@@ -39,8 +39,9 @@
 
 1. **`memory/profile.md`** — 永远先读这个。包含工作背景、个人背景、当前关注、近期动态。
 2. **`memory/MEMORY.md`** — 涉及该项目时读。硬事实：真实域名、后台路径、API 端点、已知坑、工具用法。
-3. **`journal/`** — 需要追溯「当时具体怎么做的」「踩过什么坑」时，读最近几天。
-4. **`memory/automations.md`** — 需要定时任务历史结论时。
+3. **`memory/user-level.md`** — 要动手写脚本 / 配环境 / 碰注册表前读。跨项目的 Windows 坑清单（代理方案、注册表写法、Chrome 调试端口、pip 镜像等），踩过一次就别踩第二次。
+4. **`journal/`** — 需要追溯「当时具体怎么做的」「踩过什么坑」时，读最近几天。
+5. **`memory/automations.md`** — 需要定时任务历史结论时。
 
 **不要一次把所有 journal 灌进上下文**。先读 profile + MEMORY.md，需要细节再按日期精确取。
 
@@ -95,6 +96,7 @@
 # 单文件直取（无需克隆）
 curl https://raw.githubusercontent.com/v7g625qzqq-dotcom/ai-memory/main/memory/profile.md
 curl https://raw.githubusercontent.com/v7g625qzqq-dotcom/ai-memory/main/memory/MEMORY.md
+curl https://raw.githubusercontent.com/v7g625qzqq-dotcom/ai-memory/main/memory/user-level.md
 ```
 
 或克隆后本地读。仓库为纯文本 Markdown，无构建步骤、无依赖。
