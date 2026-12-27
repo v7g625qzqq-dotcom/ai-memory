@@ -137,6 +137,36 @@ journal 52 → 58 天，新增 12-14/15/16/17/18/20）；**上传失败 —— G
 
 ---
 
+## 2026-12-28（第三次执行）
+
+**结果**：✅ 成功。`upload_contents.py` **76/76 成功 / 0 失败**；远端 `main` **77 blob / 64 天 journal**（最新 `2026-12-26`）；
+本地 commit `303a0b8`，**纯增量 35 行**（仅 `journal/2026-12-25.md` +2、`journal/2026-12-26.md` +33，无删除行）。
+仓库：https://github.com/v7g625qzqq-dotcom/ai-memory
+
+### 状态
+- **令牌仍有效**：12-26 Regenerate 的 classic PAT 验活通过（login = `v7g625qzqq-dotcom`），有效期 30 天 → 约 **2027-01-25** 到期。
+- **上传走的是直连**：`op()` 的直连优先生效（打印「网络：直连 api.github.com 可用」），**8899 代理实际未被使用**。
+  但仍按任务要求启动/清理了代理，流程不省略。
+- **本周无新日志文件**：12-27~12-28 各工作区都没写日志，增量全部是 12-26 当天工作分散写入各工作区的补充记录（合并后体现为两个文件 35 行）。属正常现象，不是导出失败。
+
+### 本次踩坑（新增）
+1. **bash 中反斜杠绝对路径会被吃掉** —— `python -u D:\360Downloads\...\local_proxy.py` 被解析成
+   `360Downloads2026-10-21-14-01-54local_proxy.py`，报 `No such file or directory`。
+   → **凡是 bash 里传 Windows 路径，一律用正斜杠**（`D:/360Downloads/...`）。
+2. 首次 `netstat` 查 8899 可能在 bind 完成前返回空 → 误判「代理没起来」。等一下再查。
+
+### 已确认可放心复用的做法
+- **双根扫描 46 个 root**（`C:\Users\DELL\WorkBuddy` + `D:\360Downloads` 下全部含 `.workbuddy/memory` 的工作区）+ 数组传参，导出完整无遗漏。
+- **提交前 `git diff --stat` 验纯增量**（只有 `+` 无 `-`）→ 本次 35/0 通过。
+- **验证用 `/git/trees/main?recursive=1` 数 blob + `/contents/{path}` base64 逐字节比对** → 本次 10 个关键文件全部一致。
+- **`switch_proxy.py restore` 现在是安全的** —— 12-26 已把 `proxy_backup.json` 刷新为当前正确状态（43 条 ProxyOverride 完整）。
+  → **新增铁律：每次执行前先跑一次 `switch_proxy.py backup` 刷新备份**，则 restore 永远无害；反之（12-20 那种 3 条 override 的旧备份）restore 是净损害。
+
+### 收尾核验
+代理进程已 TaskStop；`netstat` 确认 8899 / 50730 均无监听；ProxyEnable=0、ProxyServer 与 43 条 ProxyOverride 完好。未删除任何用户文件。
+
+---
+
 <!-- source: D:/360Downloads/2026-10-06-21-17-26/.workbuddy/memory/automations/d21bad42-a6a3-48f6-9e23-b1cbf9b1c937/memory.md -->
 
 # 速卖通全托管商品优化 — 定时巡检记录
