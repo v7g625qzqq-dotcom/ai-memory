@@ -116,6 +116,80 @@
 
 ---
 
+<!-- source: D:/360Downloads/2026-10-21-14-01-54/.workbuddy/memory/MEMORY.md -->
+
+# 项目长期记忆 · 2026-10-21-14-01-54 工作区
+
+## 记忆导出到 GitHub 的固定做法
+
+**仓库**：https://github.com/v7g625qzqq-dotcom/ai-memory（Public，v7g625qzqq-dotcom/ai-memory）
+
+### 铁律一：导出必须双根目录
+
+`merge_memory.py` 的 `--root` 是 `action="append"`，可传多次。**只传一个根会静默丢历史**：
+
+| 根目录 | 覆盖范围 |
+|---|---|
+| `C:\Users\DELL\WorkBuddy` | 08-07 ~ 10-23 的工作区日志（21 个 memory 目录） |
+| `D:\360Downloads\2026-10-XX-XX-XX` | **10-04 ~ 10-25 的最新日志（18 个工作区）** |
+
+只扫 C 盘会把 10-04/05/06/19/20 与 MEMORY.md 覆盖成更少内容的版本，git diff 显示 527 行删除。
+→ 每次导出都用 `find D:/360Downloads -maxdepth 3 -type d -name memory -path "*.workbuddy*"`
+   逐个追加为 `--root`。
+
+### 铁律二：bash 传参禁用 eval，且路径一律用正斜杠
+
+用 `eval` 拼 `--root "C:\\Users\\DELL\\WorkBuddy"` 会被反斜杠转义吃掉，只扫到一半。
+必须用数组：
+
+```bash
+ARGS=(--out . --root "C:\Users\DELL\WorkBuddy" --copy-identity "<personal目录>")
+while IFS= read -r d; do ARGS+=(--root "$d"); done < <(find ... )
+"$PY" merge_memory.py "${ARGS[@]}"
+```
+
+另外：**bash 里传给可执行文件的 Windows 绝对路径也要用正斜杠**。
+`python -u D:\360Downloads\...\local_proxy.py` 会被解析成 `360Downloads2026-10-21-14-01-54local_proxy.py`
+→ `No such file or directory`。写成 `D:/360Downloads/.../local_proxy.py` 才正常。
+
+### 铁律三：提交前验纯增量
+
+`git diff --stat` 必须只有 `+` 没有 `-`，才允许提交。
+
+### 上传链路（不要改）
+
+- **必须用 Contents API 逐文件 PUT，`git push` 在此环境代理下会挂起**。
+- `upload_contents.py` 的 `op()` 已改成**直连优先、失败才回退 8899 代理** → `api.github.com` 直连可用时根本不走代理。
+- 代理：`local_proxy.py --listen 127.0.0.1:8899 --upstream fan.596189.xyz:443`，
+  后台任务启动（沙箱会回收子进程），netstat 确认 8899 LISTENING 再上传。
+  首次 netstat 可能在 bind 完成前返回空，等一下再查。
+- 令牌优先读 `gh_token.txt`，其次环境变量 `GH_TOKEN`，最后凭据管理器；`ghp_` 前缀 40 位。
+- 验证用 `api.github.com/.../git/trees/main?recursive=1` 数 blob +
+  `api.github.com/.../contents/{path}` base64 比对；**raw.githubusercontent.com 走代理超时，不可用**。
+- 收尾必做：TaskStop 杀代理 → netstat 确认 8899 释放 → `switch_proxy.py restore`。
+- 辅助脚本 `verify_upload.py`（工作区根目录）做远端/本地逐字节一致性校验。
+
+### 铁律四：restore 前先 backup
+
+`proxy_backup.json` 若过旧，`restore` 会把 ProxyOverride 覆盖成更少条目 = **净损害**
+（12-20 那次备份只有 3 条，而注册表实际有 43 条全站直连名单）。
+→ **每次执行收尾前先跑 `switch_proxy.py backup` 刷新备份，再 `restore`**，
+这样 restore 永远等价于原值。
+→ 若本次全程未改注册表（ProxyEnable 一直 = 0），restore 只是无害兜底。
+
+### 令牌有效期
+
+当前 classic PAT 于 **2026-12-26 Regenerate，有效期 30 天 → 约 2027-01-25 到期**。
+到期后 `upload_contents.py` 会在第 0 步验活就报 401 退出，不会逐文件刷失败。
+恢复方式见 `journal/2026-12-26.md` 的浏览器 Regenerate 流程（WorkBuddy 内置浏览器 → GitHub → Settings → Regenerate token → 写回 `gh_token.txt`）。
+
+### 自动化任务
+
+- 周度快照：`.workbuddy/memory/automations/da747ae2-952d-4693-be59-40f2d672094e/memory.md`
+- 执行历史摘要：10-26 首次成功 → 12-20 令牌失效失败 → 12-26 补跑成功 → 12-28 成功（77 blob / 64 天 journal）
+
+---
+
 <!-- source: D:/360Downloads/2026-10-05-11-29-16/.workbuddy/memory/MEMORY.md -->
 
 # 项目长期记忆（店匠独立站 + 速卖通）
@@ -150,56 +224,3 @@
 - 公告栏文案：左栏「导航」→公告栏（contenteditable div，必须真实键入）；改完点顶栏 common.to_publish 发布+弹窗确认。
 - 首页模板数据：GET /admin/api/theme-edit/{ose}/temp-template-datas/4df98411-4ae5-40c5-aab4-1113f7dcc3ee（ose 每次会话变，来自 create-oseid）；header/页尾是独立模板不在其中。
 - 横幅文案已改 "Duties & Taxes Included. No Extra Fees."（2026-10-06，替代 Free Shipping）。
-
----
-
-<!-- source: D:/360Downloads/2026-10-21-14-01-54/.workbuddy/memory/MEMORY.md -->
-
-# 项目长期记忆 · 2026-10-21-14-01-54 工作区
-
-## 记忆导出到 GitHub 的固定做法
-
-**仓库**：https://github.com/v7g625qzqq-dotcom/ai-memory（Public，v7g625qzqq-dotcom/ai-memory）
-
-### 铁律一：导出必须双根目录
-
-`merge_memory.py` 的 `--root` 是 `action="append"`，可传多次。**只传一个根会静默丢历史**：
-
-| 根目录 | 覆盖范围 |
-|---|---|
-| `C:\Users\DELL\WorkBuddy` | 08-07 ~ 10-23 的工作区日志（21 个 memory 目录） |
-| `D:\360Downloads\2026-10-XX-XX-XX` | **10-04 ~ 10-25 的最新日志（18 个工作区）** |
-
-只扫 C 盘会把 10-04/05/06/19/20 与 MEMORY.md 覆盖成更少内容的版本，git diff 显示 527 行删除。
-→ 每次导出都用 `find D:/360Downloads -maxdepth 3 -type d -name memory -path "*.workbuddy*"`
-   逐个追加为 `--root`。
-
-### 铁律二：bash 传参禁用 eval
-
-用 `eval` 拼 `--root "C:\\Users\\DELL\\WorkBuddy"` 会被反斜杠转义吃掉，只扫到一半。
-必须用数组：
-
-```bash
-ARGS=(--out . --root "C:\Users\DELL\WorkBuddy" --copy-identity "<personal目录>")
-while IFS= read -r d; do ARGS+=(--root "$d"); done < <(find ... )
-"$PY" merge_memory.py "${ARGS[@]}"
-```
-
-### 铁律三：提交前验纯增量
-
-`git diff --stat` 必须只有 `+` 没有 `-`，才允许提交。
-
-### 上传链路（不要改）
-
-- **必须用 Contents API 逐文件 PUT，`git push` 在此环境代理下会挂起**。
-- 代理：`local_proxy.py --listen 127.0.0.1:8899 --upstream fan.596189.xyz:443`，
-  后台任务启动（沙箱会回收子进程），netstat 确认 8899 LISTENING 再上传。
-- 令牌在 Windows 凭据管理器，`upload_contents.py` 自动读取（`ghp_` 前缀 40 位）。
-- 验证用 `api.github.com/.../git/trees/main?recursive=1` 数 blob +
-  `api.github.com/.../contents/{path}` base64 比对；**raw.githubusercontent.com 走代理超时，不可用**。
-- 收尾必做：TaskStop 杀代理 → netstat 确认 8899 释放 → `switch_proxy.py restore`。
-- 辅助脚本 `verify_upload.py`（工作区根目录）做远端/本地逐字节一致性校验。
-
-### 自动化任务
-
-- 周度快照：`.workbuddy/memory/automations/da747ae2-952d-4693-be59-40f2d672094e/memory.md`
