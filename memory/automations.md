@@ -175,6 +175,33 @@ journal 52 → 58 天，新增 12-14/15/16/17/18/20）；**上传失败 —— G
 代理进程已 TaskStop；`netstat` 确认 8899 / 50730 均无监听；ProxyEnable=0、ProxyServer 与 43 条 ProxyOverride 完好。
 未删除任何用户文件；`gh_token.txt` 保留。
 
+## 2027-01-02 补跑：把 12-28 的收尾 + 新一周一起补齐
+
+**结果**：✅ 成功。林老板问「传上去了吗」，核查发现 **12-28 那轮主体已传上去、但最后一步没落地**：
+远端 78 blob / 65 天 journal ✅，但 `memory/automations.md` 远端 13025 B vs 本地 14052 B ❌（收尾后的最终版没传）。
+
+本次重跑补齐，同时把 **12-29 ~ 01-02 新一周 6 天日志**一并传上：
+`upload_contents.py` **82/82 成功 / 0 失败**，远端 **83 blob / 70 天 journal**（最新 `2027-01-02`），
+**全量逐字节比对 82/82 一致**。
+
+### 新增经验（铁律再收紧）
+1. **「纯增量」核验不能只看 `git diff --stat` 的删除数** —— 本次 `journal/2026-12-26.md` 又出现删除行，
+   仍是合并脚本「按源块长度降序」导致**块顺序调换**。正确口径：
+   **按行级核对「旧文件每一行是否仍存在于新文件」** —— 本次 12-26 旧 78 行**零缺失**，12-25/12-28 无丢块。
+2. **长校验脚本写成 `.py` 文件再跑，别硬塞 `python -c`** —— bash 里嵌多层引号 + 中文会在引号处断掉
+   （报 `unexpected EOF while looking for matching '`）。已落地 `verify_final.py`。
+3. **CRLF 行尾的自动化 memory.md** → Edit 工具用 LF 匹配的 `old_string` 会失败，整块 Write 重写更省事。
+
+### 本周内容已入库（供下轮追溯）
+12-29 拼多多/王国商品对比与雨洁烘焙无头登录；12-30 小程序协议对齐 SmartFeederMVP；
+12-31 小程序 1.6.3 上传 + `FeederRelay/server.js` WSS↔EMQX 中转上线；
+01-01 ESP32-S3+PCF8563+MOS 载板 Gerber（用户实测孔位不对，需正俯视标定照片）；
+01-02 **cc:68:c7 前缀 + XMC 0x204016 flash 整批与 arduino-esp32 3.3.13 bootloader 不兼容，建议整批退换**。
+
+### 收尾
+代理 TaskStop、8899/50730 无监听；backup→restore 已跑，ProxyEnable=0、43 条 ProxyOverride 完好。
+令牌仍有效，约 **2027-01-25** 到期。
+
 ---
 
 <!-- source: D:/360Downloads/2026-10-06-21-17-26/.workbuddy/memory/automations/d21bad42-a6a3-48f6-9e23-b1cbf9b1c937/memory.md -->
