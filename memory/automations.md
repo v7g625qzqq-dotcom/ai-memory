@@ -139,9 +139,9 @@ journal 52 → 58 天，新增 12-14/15/16/17/18/20）；**上传失败 —— G
 
 ## 2026-12-28（第三次执行）
 
-**结果**：✅ 成功。`upload_contents.py` **76/76 成功 / 0 失败**；远端 `main` **77 blob / 64 天 journal**（最新 `2026-12-26`）；
-本地 commit `303a0b8`，**纯增量 35 行**（仅 `journal/2026-12-25.md` +2、`journal/2026-12-26.md` +33，无删除行）。
-仓库：https://github.com/v7g625qzqq-dotcom/ai-memory
+**结果**：✅ 成功。`upload_contents.py` **77/77 成功 / 0 失败**；远端 `main` **78 blob / 65 天 journal**（最新 `2026-12-28`）；
+本地两个 commit：`303a0b8`（纯增量 35 行）+ `eb73da9`（新增 12-28 日志 + MEMORY.md 铁律四）。
+**全量逐字节校验：77/77 一致**（非抽样）。仓库：https://github.com/v7g625qzqq-dotcom/ai-memory
 
 ### 状态
 - **令牌仍有效**：12-26 Regenerate 的 classic PAT 验活通过（login = `v7g625qzqq-dotcom`），有效期 30 天 → 约 **2027-01-25** 到期。
@@ -154,16 +154,26 @@ journal 52 → 58 天，新增 12-14/15/16/17/18/20）；**上传失败 —— G
    `360Downloads2026-10-21-14-01-54local_proxy.py`，报 `No such file or directory`。
    → **凡是 bash 里传 Windows 路径，一律用正斜杠**（`D:/360Downloads/...`）。
 2. 首次 `netstat` 查 8899 可能在 bind 完成前返回空 → 误判「代理没起来」。等一下再查。
+3. **GitHub API 匿名请求有 5000/小时限流** —— 全量逐字节校验跑到第 44 个文件就 `403 rate limit exceeded`，
+   一度被误读成「内容不一致」。**校验请求必须带 `Authorization: Bearer <token>`**（带令牌后 limit 5000、仅用 263 次）。
+4. **自动化 memory.md 是 CRLF 行尾** → Edit 工具的 `old_string` 用 LF 匹配会失败。
+   → 改整块重写（Write）或用脚本按 `\r\n` 切分再拼。
 
 ### 已确认可放心复用的做法
 - **双根扫描 46 个 root**（`C:\Users\DELL\WorkBuddy` + `D:\360Downloads` 下全部含 `.workbuddy/memory` 的工作区）+ 数组传参，导出完整无遗漏。
-- **提交前 `git diff --stat` 验纯增量**（只有 `+` 无 `-`）→ 本次 35/0 通过。
-- **验证用 `/git/trees/main?recursive=1` 数 blob + `/contents/{path}` base64 逐字节比对** → 本次 10 个关键文件全部一致。
+- **提交前 `git diff --stat` 验纯增量**（只有 `+` 无 `-`）→ 第一次导出 35/0 通过。
+- **「纯增量」铁律要按源块核对，不能只看 stat** —— 第二轮导出 `memory/MEMORY.md` 出现 -39 行，
+  原因是本工作区 MEMORY.md 改长后，合并脚本「按长度降序」导致源块**顺序调换**（10-05 块后移）。
+  按 `<!-- source: -->` 分块逐一比对后确认：**3 个源块集合完全一致，无内容丢失**，
+  唯二的实质差异就是有意改写的两行。→ **新增校验动作：按 source 分块 diff，别被 stat 的删除数吓到。**
+- **验证用 `/git/trees/main?recursive=1` 数 blob + `/contents/{path}` base64 逐字节比对**（带令牌）。
 - **`switch_proxy.py restore` 现在是安全的** —— 12-26 已把 `proxy_backup.json` 刷新为当前正确状态（43 条 ProxyOverride 完整）。
-  → **新增铁律：每次执行前先跑一次 `switch_proxy.py backup` 刷新备份**，则 restore 永远无害；反之（12-20 那种 3 条 override 的旧备份）restore 是净损害。
+  → **新增铁律：每次执行收尾前先跑一次 `switch_proxy.py backup` 刷新备份**，则 restore 永远无害；
+  反之（12-20 那种 3 条 override 的旧备份）restore 是净损害。
 
 ### 收尾核验
-代理进程已 TaskStop；`netstat` 确认 8899 / 50730 均无监听；ProxyEnable=0、ProxyServer 与 43 条 ProxyOverride 完好。未删除任何用户文件。
+代理进程已 TaskStop；`netstat` 确认 8899 / 50730 均无监听；ProxyEnable=0、ProxyServer 与 43 条 ProxyOverride 完好。
+未删除任何用户文件；`gh_token.txt` 保留。
 
 ---
 
