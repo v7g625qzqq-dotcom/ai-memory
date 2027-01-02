@@ -233,6 +233,31 @@ journal 52 → 58 天，新增 12-14/15/16/17/18/20）；**上传失败 —— G
 
 ---
 
+## 2027-01-02 补跑：ima 同步收尾 + 修掉 422 处理 bug
+
+**结果**：✅ 全绿。
+- 导出：双根扫描（46 root），`git diff --stat` **纯增量 84 行 / 0 删除**（无块顺序调换假删除）
+- 提交：`9b6ed92`
+- 上传：首次 **81 成功 / 1 失败**（`journal/2026-12-11.md` HTTP 422）→ 手工重传即成功
+- 重跑：**82/82 成功 / 0 失败**（全部命中「已是最新」）
+- 校验：远端 **83 blob / 70 天 journal**（最新 `2027-01-02`），本地 82 文件**逐字节 82/82 一致**
+- 收尾：代理 TaskStop、8899/50730 无监听、backup→restore 已跑
+
+### 🔧 本轮修掉的真 bug：`upload_contents.py` 的 422 分支
+```python
+cur = json.loads(e.read().decode())
+payload["sha"] = cur.get("sha")   # 422 响应体里没有 sha 字段 -> None -> 不带 sha 重试 -> 再 422
+```
+GitHub 422 响应体只有 `message` / `documentation_url` / `errors`，**不含 sha**。
+→ 修法一：422 时**重新 GET 拿最新 sha** 再 PUT。
+→ 修法二：新增 `blob_sha()`（git blob 算法 `sha1("blob {len}\0"+raw)`）与远端 sha 比对，
+**相等即跳过 PUT** → 82 个文件全命中，上传请求数降到个位数。
+→ 重试 3→4 次，退避 `2 + attempt*3` 秒。
+
+→ **通用教训：422 先 GET 拿最新 sha 再重试，别从错误响应体里找 sha。**
+
+---
+
 <!-- source: D:/360Downloads/2026-10-06-21-17-26/.workbuddy/memory/automations/d21bad42-a6a3-48f6-9e23-b1cbf9b1c937/memory.md -->
 
 # 速卖通全托管商品优化 — 定时巡检记录
