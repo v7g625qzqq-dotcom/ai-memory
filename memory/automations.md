@@ -204,6 +204,35 @@ journal 52 → 58 天，新增 12-14/15/16/17/18/20）；**上传失败 —— G
 
 ---
 
+## 2027-01-02 追加：记忆库同步到 ima 知识库
+
+**结果**：✅ 已同步。目标 = 腾讯 ima 个人版唯一可写库「铭的知识库」（`ima_kb_qDC2VVRg`），
+建 `AI记忆库/核心档案` + `AI记忆库/每日工作日志` 两个子目录。
+最终 **83 条**全部 `parse_progress=100` / `media_state=2`（PARSE_SUCCESS）。
+
+### 路线选择（下次直接照抄）
+- **优先 `import_urls`**（≤10 个/批）：由 **ima 服务端自己抓 URL**，本机网络不通也能入库 —— 比三步法省事得多。
+  60 个 journal 用它分 6 批导入，全部 `ret_code=0`。
+- **三步法**（`create_media` → COS 预签名 PUT → `add_knowledge`）只在需要精确控制字节时用。
+  核心档案 8 个文件走的这条。
+
+### ⚠️ 最大坑：`file_size` 必须是真实字节数
+`merge_memory.py` 打印的 `len(content)` 是**字符数**；COS 预签名 `q-header-list` 带 `content-length`，
+声明多少就只存多少 → **内容被静默截断**。中文 1 字 = 3 字节，导致 8 个文件被腰斩
+（12-23/24/25/26/28/29/30、2027-01-02）。
+→ **生成 COS 清单一律 `os.path.getsize()`，绝不用 `len(str)`**；覆盖用 `duplicate_name_strategy=DUPLICATE_NAME_STRATEGY_REPLACE`。
+
+### 其他
+- 入库后标题默认是 URL → 还要跑一轮 `rename_knowledge` 改成 `YYYY-MM-DD.md`（10 个/批）。
+- `get_knowledge_list` 的 limit 上限 50，超了报 `invalid GetKnowledgeListReq.Limit` → limit=50 + cursor 翻页。
+- 核验用 `fetch_media_content` 抽读正文。
+
+### 一致性收尾
+本轮同步产生的记忆变更已回写 `2027-01-02.md` 与本文件，并**重新导出 + 上传 GitHub**，
+保证 ima 与 GitHub 两端内容一致。
+
+---
+
 <!-- source: D:/360Downloads/2026-10-06-21-17-26/.workbuddy/memory/automations/d21bad42-a6a3-48f6-9e23-b1cbf9b1c937/memory.md -->
 
 # 速卖通全托管商品优化 — 定时巡检记录
