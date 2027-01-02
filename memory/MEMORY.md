@@ -160,6 +160,11 @@ while IFS= read -r d; do ARGS+=(--root "$d"); done < <(find ... )
 
 - **必须用 Contents API 逐文件 PUT，`git push` 在此环境代理下会挂起**。
 - `upload_contents.py` 的 `op()` 已改成**直连优先、失败才回退 8899 代理** → `api.github.com` 直连可用时根本不走代理。
+- **422 处理已修正（2027-01-02）**：GitHub 的 422 响应体里**没有 `sha` 字段**（只有 message/errors），
+  旧代码从错误体里取 sha → 拿到 None → 不带 sha 重试 → 再 422，三次全废。
+  → 现在 422 时**重新 GET 拿最新 sha 再 PUT**；另加 `blob_sha()`（git blob 算法 sha1）
+  与远端 sha 比对，**相等即跳过 PUT**，实测 82 文件全部命中「已是最新」。
+  → **通用教训：422 先 GET 再重试，别从错误响应体里找 sha。**
 - 代理：`local_proxy.py --listen 127.0.0.1:8899 --upstream fan.596189.xyz:443`，
   后台任务启动（沙箱会回收子进程），netstat 确认 8899 LISTENING 再上传。
   首次 netstat 可能在 bind 完成前返回空，等一下再查。
