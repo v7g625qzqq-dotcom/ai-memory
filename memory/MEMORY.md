@@ -188,6 +188,27 @@ while IFS= read -r d; do ARGS+=(--root "$d"); done < <(find ... )
 - 周度快照：`.workbuddy/memory/automations/da747ae2-952d-4693-be59-40f2d672094e/memory.md`
 - 执行历史摘要：10-26 首次成功 → 12-20 令牌失效失败 → 12-26 补跑成功 → 12-28 成功（77 blob / 64 天 journal）
 
+## 记忆库同步到 ima 知识库（2027-01-02 起）
+
+**目标库**：腾讯 ima 个人版唯一可写库「铭的知识库」（`ima_kb_qDC2VVRg`，连接器 `ima-mcp`）。
+目录：`AI记忆库/核心档案` + `AI记忆库/每日工作日志`。最终 83 条，全部 `parse_progress=100` / `media_state=2`。
+
+### 优先用 `import_urls`，不要默认走三步法
+`import_urls`（≤10 个/批）由 **ima 服务端自己抓 URL**，本机网络不通也能入库。
+60 个 journal 用它分 6 批导入全部 `ret_code=0`。三步法（`create_media` → COS 预签名 PUT → `add_knowledge`）
+只在需要精确控制字节、或文件不在公网时用。
+
+### ⚠️ 铁律：`file_size` 必须是真实字节数
+`merge_memory.py` 打印的 `len(content)` 是**字符数**。COS 预签名 `q-header-list` 含 `content-length`，
+声明多少字节就只存多少 → **内容被静默截断**（中文 1 字 = 3 字节）。
+→ **生成 COS 清单一律 `os.path.getsize()`**，覆盖同名用 `duplicate_name_strategy=DUPLICATE_NAME_STRATEGY_REPLACE`。
+
+### 其他细节
+- 入库后标题默认是 URL → 再跑一轮 `rename_knowledge` 改成 `YYYY-MM-DD.md`（10 个/批）。
+- `get_knowledge_list` 的 limit 上限 **50**，超了报 `invalid GetKnowledgeListReq.Limit` → limit=50 + cursor 翻页。
+- 核验用 `fetch_media_content` 抽读正文。
+- 脚本在仓库根目录：`ima_cos_put.py`、`ima_sizes.json`、`ima_batch*.json`。
+
 ---
 
 <!-- source: D:/360Downloads/2026-10-05-11-29-16/.workbuddy/memory/MEMORY.md -->
